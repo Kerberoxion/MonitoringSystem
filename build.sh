@@ -5,11 +5,11 @@ ROOT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 BUILD_DIR="$ROOT_DIR/build"
 
 if [[ ${1:-} == --help || ${1:-} == -h ]]; then
-    echo "Usage: [MAX_FRAME_BYTES=1518] bash build.sh"
+    echo "Usage: bash build.sh"
     exit 0
 fi
 if (( $# != 0 )); then
-    echo "Usage: [MAX_FRAME_BYTES=1518] bash build.sh" >&2
+    echo "Usage: bash build.sh" >&2
     exit 2
 fi
 
@@ -21,7 +21,6 @@ fi
 JAVAC="${JAVA_HOME:+$JAVA_HOME/bin/}javac"
 JAR="${JAVA_HOME:+$JAVA_HOME/bin/}jar"
 CLANG=${CLANG:-clang}
-MAX_FRAME_BYTES=${MAX_FRAME_BYTES:-1518}
 
 for tool in "$JAVAC" "$JAR" "$CLANG"; do
     if ! command -v "$tool" >/dev/null; then
@@ -29,12 +28,6 @@ for tool in "$JAVAC" "$JAR" "$CLANG"; do
         exit 1
     fi
 done
-
-if ! [[ $MAX_FRAME_BYTES =~ ^[1-9][0-9]{2,3}$ ]] ||
-   (( MAX_FRAME_BYTES <= 512 || MAX_FRAME_BYTES > 3840 )); then
-    echo "MAX_FRAME_BYTES must be an integer between 513 and 3840." >&2
-    exit 2
-fi
 
 mkdir -p "$BUILD_DIR"
 stage_dir=$(mktemp -d "$BUILD_DIR/.tmp.XXXXXX")
@@ -51,7 +44,7 @@ clang_options=(-O2 -g -target bpf -D__TARGET_ARCH_x86 -Wall -Wextra -Werror)
 if [[ -d /usr/include/x86_64-linux-gnu ]]; then
     clang_options+=(-I /usr/include/x86_64-linux-gnu)
 fi
-"$CLANG" "${clang_options[@]}" -DMAX_FRAME_BYTES="$MAX_FRAME_BYTES" \
+"$CLANG" "${clang_options[@]}" \
     -c "$ROOT_DIR/ebpf/xsk_logger.c" -o "$stage_dir/xsk_logger.o"
 
 mv -- "$stage_dir/monitoring-system.jar" "$stage_dir/xsk_logger.o" "$BUILD_DIR/"
